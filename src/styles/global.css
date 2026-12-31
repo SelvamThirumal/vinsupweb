@@ -1,0 +1,122 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color: #252525;
+    background-color: #f8fafc;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+      Roboto, sans-serif;
+    color: #252525;
+  }
+}
+
+/* Native <dialog> modal scroll lock & backdrop styling */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive container-aware table */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+@container (width < 680px) {
+  .responsive-table table,
+  .responsive-table thead,
+  .responsive-table tbody,
+  .responsive-table tr,
+  .responsive-table th,
+  .responsive-table td {
+    display: block;
+  }
+
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tbody tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    background: #ffffff;
+  }
+
+  .responsive-table tbody th,
+  .responsive-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: right;
+  }
+
+  .responsive-table tbody tr > *:last-child {
+    border-bottom: none;
+  }
+
+  .responsive-table tbody td[data-label]::before,
+  .responsive-table tbody th[data-label]::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: #64748b;
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
+/* A4 Letter Paper Styles */
+.offer-letter-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.offer-letter {
+  width: 210mm;
+  min-height: 297mm;
+  background-color: #ffffff;
+  color: #252525;
+  padding: 15mm 18mm 16mm 18mm;
+  box-sizing: border-box;
+  box-shadow: 0 10px 30px -8px rgba(18, 59, 112, 0.16),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+  font-family: 'Times New Roman', Times, Georgia, serif;
+  line-height: 1.5;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
