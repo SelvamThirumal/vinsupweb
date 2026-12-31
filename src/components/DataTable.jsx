@@ -133,10 +133,16 @@ export default function DataTable({
               </td>
               {showSalary && (
                 <td
-                  data-label="Gross Salary"
+                  data-label="Compensation / Relieved"
                   className="px-4 py-3.5 font-semibold text-slate-800 whitespace-nowrap tabular-nums"
                 >
-                  {formatINR(letter.grossMonthly)}
+                  {letter.letterType === 'Relieving Letter' ? (
+                    <span className="text-xs font-medium text-slate-600">
+                      Relieved {formatShortDate(letter.relievingDate)}
+                    </span>
+                  ) : (
+                    formatINR(letter.grossMonthly)
+                  )}
                 </td>
               )}
               <td data-label="Status" className="px-4 py-3.5 whitespace-nowrap">

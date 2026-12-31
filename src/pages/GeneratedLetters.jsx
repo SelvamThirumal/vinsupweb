@@ -141,6 +141,7 @@ export default function GeneratedLetters() {
               <option value="ALL">All Letter Types</option>
               <option value="Offer Letter">Offer Letter</option>
               <option value="Appointment Letter">Appointment Letter</option>
+              <option value="Relieving Letter">Relieving Letter</option>
             </select>
 
             <select

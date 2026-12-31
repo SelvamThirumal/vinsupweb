@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, FileEdit, ArrowLeft } from 'lucide-react';
-import { useLetters } from '../context/LetterContext';
+import { DEFAULT_RELIEVING_TERMS, DEFAULT_TERMS, useLetters } from '../context/LetterContext';
 import { offerLetterSchema } from '../utils/validation';
 import {
   generateLetterNumber,
@@ -60,6 +60,33 @@ export default function CreateOfferLetter() {
   }, [id, isEditing]);
 
   const liveValues = watch();
+  const prevLetterTypeRef = useRef(liveValues.letterType);
+
+  useEffect(() => {
+    const currentType = liveValues.letterType;
+    const prevType = prevLetterTypeRef.current;
+    if (currentType === prevType) return;
+    prevLetterTypeRef.current = currentType;
+
+    if (isEditing) return;
+
+    const currentTerms = getValues('terms') || [];
+    const orgDefaults = settings.defaultTerms || DEFAULT_TERMS;
+    const matchesOfferDefaults =
+      JSON.stringify(currentTerms) === JSON.stringify(orgDefaults) ||
+      JSON.stringify(currentTerms) === JSON.stringify(DEFAULT_TERMS);
+    const matchesRelievingDefaults =
+      JSON.stringify(currentTerms) === JSON.stringify(DEFAULT_RELIEVING_TERMS);
+
+    if (currentType === 'Relieving Letter' && matchesOfferDefaults) {
+      setValue('terms', [...DEFAULT_RELIEVING_TERMS], { shouldValidate: true });
+    } else if (
+      currentType !== 'Relieving Letter' &&
+      matchesRelievingDefaults
+    ) {
+      setValue('terms', [...orgDefaults], { shouldValidate: true });
+    }
+  }, [liveValues.letterType, isEditing, getValues, setValue, settings.defaultTerms]);
 
   const handleRegenerateNumber = () => {
     const currentDate = getValues('letterDate');
@@ -75,11 +102,19 @@ export default function CreateOfferLetter() {
   };
 
   const handleResetTerms = () => {
-    setValue('terms', [...(settings.defaultTerms || [])], {
+    const isRelieving = getValues('letterType') === 'Relieving Letter';
+    const nextTerms = isRelieving
+      ? [...DEFAULT_RELIEVING_TERMS]
+      : [...(settings.defaultTerms || DEFAULT_TERMS)];
+    setValue('terms', nextTerms, {
       shouldValidate: true,
       shouldDirty: true,
     });
-    notify('Loaded default terms & conditions from settings');
+    notify(
+      isRelieving
+        ? 'Loaded default relieving & clearance notes'
+        : 'Loaded default terms & conditions from settings'
+    );
   };
 
   const handleSaveDraft = async () => {

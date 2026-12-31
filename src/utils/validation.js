@@ -11,7 +11,11 @@ export const offerLetterSchema = z.object({
   // A. Letter Information
   letterNumber: z.string().trim().min(1, 'Letter number is required'),
   letterDate: z.string().trim().min(1, 'Letter date is required'),
-  letterType: z.enum(['Offer Letter', 'Appointment Letter']),
+  letterType: z.enum([
+    'Offer Letter',
+    'Appointment Letter',
+    'Relieving Letter',
+  ]),
   referenceNumber: z.string().trim().optional().default(''),
   showReferenceNumber: z.boolean().default(false),
 
@@ -40,17 +44,18 @@ export const offerLetterSchema = z.object({
   // C. Employment Information
   designation: z.string().trim().min(2, 'Designation is required'),
   department: z.string().trim().min(2, 'Department is required'),
+  employeeId: z.string().trim().optional().default(''),
   employmentType: z.enum(['Full Time', 'Part Time', 'Internship', 'Contract']),
   workLocation: z.string().trim().min(2, 'Work location is required'),
   joiningDate: z.string().trim().min(1, 'Joining date is required'),
+  resignationDate: z.string().trim().optional().default(''),
+  relievingDate: z.string().trim().optional().default(''),
   reportingPerson: z.string().trim().optional().default(''),
   workingDays: z.string().trim().min(2, 'Working days are required'),
   workingHours: z.string().trim().min(2, 'Working hours are required'),
 
   // D. Salary Information
-  basicSalary: optionalNumberField.refine((v) => v > 0, {
-    message: 'Monthly basic salary must be greater than 0',
-  }),
+  basicSalary: optionalNumberField,
   hra: optionalNumberField,
   allowances: optionalNumberField,
   otherBenefits: optionalNumberField,
@@ -70,7 +75,24 @@ export const offerLetterSchema = z.object({
   organizationName: z.string().trim().min(2, 'Organization name is required'),
   signatureImage: z.string().optional().default(''),
   includeAcceptance: z.boolean().default(false),
-});
+})
+  .superRefine((data, ctx) => {
+    if (data.letterType === 'Relieving Letter') {
+      if (!data.relievingDate?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['relievingDate'],
+          message: 'Relieving date is required',
+        });
+      }
+    } else if (Number(data.basicSalary) <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['basicSalary'],
+        message: 'Monthly basic salary must be greater than 0',
+      });
+    }
+  });
 
 export const organizationSettingsSchema = z.object({
   organizationName: z.string().trim().min(2, 'Organization name is required'),

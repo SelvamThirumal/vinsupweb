@@ -15,9 +15,16 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
   const salary = calculateSalary(data);
   const formattedLetterDate = formatFormalDate(data?.letterDate);
   const formattedJoiningDate = formatFormalDate(data?.joiningDate);
+  const formattedResignationDate = formatFormalDate(data?.resignationDate);
+  const formattedRelievingDate = formatFormalDate(data?.relievingDate);
 
   const isAppointment = data?.letterType === 'Appointment Letter';
-  const subjectText = isAppointment ? 'Appointment Order' : 'Offer Letter';
+  const isRelieving = data?.letterType === 'Relieving Letter';
+  const subjectText = isRelieving
+    ? 'Relieving Letter'
+    : isAppointment
+      ? 'Appointment Order'
+      : 'Offer Letter';
 
   const fullTitleName = [data?.candidateTitle, data?.candidateName]
     .filter(Boolean)
@@ -88,41 +95,93 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
         <span className="underline underline-offset-4">{subjectText}</span>
       </div>
 
-      {/* Main Offer Paragraph (exact KGISL flow, concise & crisp) */}
-      <div className="text-[11pt] leading-[1.6] text-justify">
-        <p>
-          With reference to your application and the subsequent interview, we
-          are pleased to {isAppointment ? 'appoint you as' : 'offer you the position of'}{' '}
-          <span className="font-bold">
-            {data?.designation?.trim() || '[Designation]'}
-          </span>{' '}
-          in the Department of{' '}
-          <span className="font-bold">
-            {data?.department?.trim() || '[Department]'}
-          </span>{' '}
-          in{' '}
-          <span className="font-bold">
-            {data?.organizationName?.trim() ||
-              settings?.organizationName ||
-              'VINSUP Skill Academy'}
-          </span>
-          {data?.workLocation?.trim()
-            ? `, ${data.workLocation.trim()}`
-            : ', Coimbatore'}
-          . Your date of joining will be{' '}
-          <span className="font-bold">
-            {formattedJoiningDate || '[Joining Date]'}
-          </span>
-          . Your salary will be{' '}
-          <span className="font-bold">
-            Rs. {formatIndianNumber(salary.grossMonthly)} Gross + Benefits
-          </span>
-          .
-        </p>
-      </div>
+      {/* Main Offer / Appointment / Relieving Body */}
+      {isRelieving ? (
+        <div className="space-y-3.5 text-[11pt] leading-[1.6] text-justify">
+          <p>
+            With reference to your resignation letter
+            {formattedResignationDate ? ` dated ${formattedResignationDate}` : ''}
+            , we wish to inform you that your resignation has been accepted and
+            you are relieved from your duties as{' '}
+            <span className="font-bold">
+              {data?.designation?.trim() || '[Designation]'}
+            </span>{' '}
+            in the Department of{' '}
+            <span className="font-bold">
+              {data?.department?.trim() || '[Department]'}
+            </span>
+            {data?.employeeId?.trim() ? (
+              <>
+                {' '}
+                (Employee ID:{' '}
+                <span className="font-bold">{data.employeeId.trim()}</span>)
+              </>
+            ) : null}{' '}
+            in{' '}
+            <span className="font-bold">
+              {data?.organizationName?.trim() ||
+                settings?.organizationName ||
+                'VINSUP Skill Academy'}
+            </span>
+            {data?.workLocation?.trim()
+              ? `, ${data.workLocation.trim()}`
+              : ', Coimbatore'}
+            , effective from the close of business hours on{' '}
+            <span className="font-bold">
+              {formattedRelievingDate || '[Relieving Date]'}
+            </span>
+            .
+          </p>
+          <p>
+            Your service with the Institution from{' '}
+            <span className="font-bold">
+              {formattedJoiningDate || '[Joining Date]'}
+            </span>{' '}
+            to{' '}
+            <span className="font-bold">
+              {formattedRelievingDate || '[Relieving Date]'}
+            </span>{' '}
+            has been satisfactory, and during your tenure you have discharged
+            your duties and responsibilities sincerely.
+          </p>
+        </div>
+      ) : (
+        <div className="text-[11pt] leading-[1.6] text-justify">
+          <p>
+            With reference to your application and the subsequent interview, we
+            are pleased to{' '}
+            {isAppointment ? 'appoint you as' : 'offer you the position of'}{' '}
+            <span className="font-bold">
+              {data?.designation?.trim() || '[Designation]'}
+            </span>{' '}
+            in the Department of{' '}
+            <span className="font-bold">
+              {data?.department?.trim() || '[Department]'}
+            </span>{' '}
+            in{' '}
+            <span className="font-bold">
+              {data?.organizationName?.trim() ||
+                settings?.organizationName ||
+                'VINSUP Skill Academy'}
+            </span>
+            {data?.workLocation?.trim()
+              ? `, ${data.workLocation.trim()}`
+              : ', Coimbatore'}
+            . Your date of joining will be{' '}
+            <span className="font-bold">
+              {formattedJoiningDate || '[Joining Date]'}
+            </span>
+            . Your salary will be{' '}
+            <span className="font-bold">
+              Rs. {formatIndianNumber(salary.grossMonthly)}  
+            </span>
+            .
+          </p>
+        </div>
+      )}
 
-      {/* Optional Salary Breakup Table (only when toggled on) */}
-      {data?.includeSalaryBreakup && (
+      {/* Optional Salary Breakup Table (only when toggled on for Offer/Appointment) */}
+      {!isRelieving && data?.includeSalaryBreakup && (
         <div className="mt-4 mb-4 avoid-break">
           <table className="w-full border-collapse border border-slate-300 text-[9.5pt]">
             <thead>
@@ -201,31 +260,42 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
         </div>
       )}
 
-      {/* CONDITIONS: */}
-      <div className="mt-6">
-        <h2 className="text-[11pt] font-bold underline underline-offset-4 uppercase tracking-wide text-[#252525] mb-2.5">
-          CONDITIONS:
-        </h2>
-        <ol className="list-decimal pl-8 space-y-1.5 text-[11pt] leading-[1.55] text-justify">
-          {terms.map((condition, index) => (
-            <li key={index} className="pl-1.5">
-              {condition}
-            </li>
-          ))}
-        </ol>
-      </div>
+      {/* CONDITIONS / CLEARANCE DETAILS: */}
+      {terms.length > 0 && (
+        <div className="mt-6">
+          <h2 className="text-[11pt] font-bold underline underline-offset-4 uppercase tracking-wide text-[#252525] mb-2.5">
+            {isRelieving ? 'CLEARANCE & RELIEVING DETAILS:' : 'CONDITIONS:'}
+          </h2>
+          <ol className="list-decimal pl-8 space-y-1.5 text-[11pt] leading-[1.55] text-justify">
+            {terms.map((condition, index) => (
+              <li key={index} className="pl-1.5">
+                {condition}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
-      {/* Supervision & Welcome Paragraphs (exact KGISL phrasing) */}
-      <div className="mt-5 space-y-3.5 text-[11pt] leading-[1.55] text-justify">
-        <p>
-          You will work under the general guidance, supervision and direction of{' '}
-          {data?.reportingPerson?.trim() || 'the CEO of the Institution'}.
-        </p>
-        <p>
-          We welcome you to the Institution and hope that your association with
-          us will be mutually beneficial.
-        </p>
-      </div>
+      {/* Supervision & Welcome / Farewell Paragraphs */}
+      {isRelieving ? (
+        <div className="mt-5 text-[11pt] leading-[1.55] text-justify">
+          <p>
+            We appreciate your contributions to the Institution and wish you
+            every success in your future endeavors.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-5 space-y-3.5 text-[11pt] leading-[1.55] text-justify">
+          <p>
+            You will work under the general guidance, supervision and direction of{' '}
+            {data?.reportingPerson?.trim() || 'the CEO of the Institution'}.
+          </p>
+          <p>
+            We welcome you to the Institution and hope that your association with
+            us will be mutually beneficial.
+          </p>
+        </div>
+      )}
 
       {/* Signature Section */}
       <SignatureSection

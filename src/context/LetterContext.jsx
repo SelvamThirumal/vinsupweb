@@ -21,6 +21,12 @@ export const DEFAULT_TERMS = [
   'You will perform duties and responsibilities assigned by the management from time to time.',
 ];
 
+export const DEFAULT_RELIEVING_TERMS = [
+  'All institutional assets, ID cards, documents, and handover responsibilities have been duly cleared.',
+  'Full and final settlement has been processed as per the institutional norms.',
+  'You are requested to continue maintaining strict confidentiality regarding institutional data, training materials, and proprietary information.',
+];
+
 export const DEFAULT_SETTINGS = {
   organizationName: 'VINSUP SKILL ACADEMY',
   tagline: 'Building Future – Ready Professionals',
@@ -115,9 +121,12 @@ export function LetterProvider({ children }) {
 
         designation: '',
         department: '',
+        employeeId: '',
         employmentType: 'Full Time',
         workLocation: 'Coimbatore',
         joiningDate: today,
+        resignationDate: '',
+        relievingDate: today,
         reportingPerson: 'the CEO of the Institution',
         workingDays: 'Monday to Saturday',
         workingHours: '9:30 AM to 6:00 PM',

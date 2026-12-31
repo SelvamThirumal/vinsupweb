@@ -38,6 +38,7 @@ export default function OfferLetterForm({
   const [newTermText, setNewTermText] = useState('');
   const salary = calculateSalary(values);
   const terms = Array.isArray(values?.terms) ? values.terms : [];
+  const isRelieving = values?.letterType === 'Relieving Letter';
 
   const handleAddTerm = () => {
     const trimmed = newTermText.trim();
@@ -156,6 +157,7 @@ export default function OfferLetterForm({
             >
               <option value="Offer Letter">Offer Letter</option>
               <option value="Appointment Letter">Appointment Letter</option>
+              <option value="Relieving Letter">Relieving Letter</option>
             </select>
           </div>
 
@@ -430,7 +432,8 @@ export default function OfferLetterForm({
 
           <div>
             <label htmlFor="joiningDate" className={labelClass}>
-              Joining Date <span className="text-[#C92535]">*</span>
+              {isRelieving ? 'Date of Joining' : 'Joining Date'}{' '}
+              <span className="text-[#C92535]">*</span>
             </label>
             <input
               id="joiningDate"
@@ -443,6 +446,52 @@ export default function OfferLetterForm({
               <p className={errorClass}>{errors.joiningDate.message}</p>
             )}
           </div>
+
+          {isRelieving && (
+            <>
+              <div>
+                <label htmlFor="relievingDate" className={labelClass}>
+                  Relieving Date / Last Working Day{' '}
+                  <span className="text-[#C92535]">*</span>
+                </label>
+                <input
+                  id="relievingDate"
+                  type="date"
+                  className={inputClass}
+                  aria-invalid={Boolean(errors.relievingDate)}
+                  {...register('relievingDate')}
+                />
+                {errors.relievingDate && (
+                  <p className={errorClass}>{errors.relievingDate.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="resignationDate" className={labelClass}>
+                  Resignation Letter Date (optional)
+                </label>
+                <input
+                  id="resignationDate"
+                  type="date"
+                  className={inputClass}
+                  {...register('resignationDate')}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="employeeId" className={labelClass}>
+                  Employee ID (optional)
+                </label>
+                <input
+                  id="employeeId"
+                  type="text"
+                  className={inputClass}
+                  placeholder="e.g., VINSUP-EMP-014"
+                  {...register('employeeId')}
+                />
+              </div>
+            </>
+          )}
 
           <div>
             <label htmlFor="reportingPerson" className={labelClass}>
@@ -493,7 +542,8 @@ export default function OfferLetterForm({
         </div>
       </section>
 
-      {/* D. Salary Information */}
+      {/* D. Salary Information (Offer / Appointment Letters) */}
+      {!isRelieving && (
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
@@ -606,16 +656,21 @@ export default function OfferLetterForm({
           </div>
         </div>
       </section>
+      )}
 
       {/* E. Employment Terms and Conditions */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-[#123B70]">
-              E. Terms and Conditions
+              {isRelieving
+                ? 'E. Clearance & Relieving Details'
+                : 'E. Terms and Conditions'}
             </h2>
             <p className="text-xs text-slate-500">
-              Add, edit, remove, or reorder numbered conditions
+              {isRelieving
+                ? 'Add, edit, remove, or reorder clearance & relieving points'
+                : 'Add, edit, remove, or reorder numbered conditions'}
             </p>
           </div>
           <button
