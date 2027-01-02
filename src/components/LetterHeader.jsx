@@ -1,17 +1,30 @@
 import React from 'react';
-import defaultVinsupLogo from '../assets/vinsup-logo.png';
+import { getCompanyConfig } from '../utils/companies';
 
-export default function LetterHeader({ settings }) {
-  const logoSrc = settings?.logo || defaultVinsupLogo;
-  const orgName = settings?.organizationName || 'VINSUP SKILL ACADEMY';
-  const tagline = settings?.tagline || 'Building Future – Ready Professionals';
-  const isDefaultLogo = !settings?.logo;
-  const isCustomBrandText =
-    orgName.trim().toUpperCase() !== 'VINSUP SKILL ACADEMY' ||
-    tagline.trim() !== 'Building Future – Ready Professionals';
+export default function LetterHeader({ settings, companyId, organizationName }) {
+  const company = getCompanyConfig(companyId || organizationName);
+  const isInfotech = company.id === 'infotech';
+
+  // Use custom uploaded logo from Settings only for Skill Academy if overridden,
+  // otherwise always use the selected company's crisp official logo.
+  const logoSrc =
+    !isInfotech && settings?.logo ? settings.logo : company.logo;
+
+  const displayOrgName = isInfotech
+    ? company.upperName
+    : settings?.organizationName || company.upperName;
+  const displayTagline = isInfotech
+    ? company.tagline
+    : settings?.tagline || company.tagline;
+
+  const hasCustomLogo = !isInfotech && Boolean(settings?.logo);
+  const hasCustomBrandText =
+    !isInfotech &&
+    (displayOrgName.trim().toUpperCase() !== 'VINSUP SKILL ACADEMY' ||
+      displayTagline.trim() !== 'Building Future – Ready Professionals');
 
   const showTextBlock =
-    !isDefaultLogo || settings?.showTextWithLogo || isCustomBrandText;
+    hasCustomLogo || settings?.showTextWithLogo || hasCustomBrandText;
 
   const addressLines = (settings?.address || '')
     .split('\n')
@@ -26,26 +39,26 @@ export default function LetterHeader({ settings }) {
   return (
     <header className="pb-2.5 border-b-[2px] border-[#123B70]">
       <div className="flex items-start justify-between gap-4">
-        {/* Left: VINSUP Logo + Organization Name & Tagline */}
+        {/* Left: Selected Company Logo */}
         <div className="flex items-center gap-3 max-w-[50%]">
           <img
             src={logoSrc}
-            alt={`${orgName} — ${tagline}`}
-            className="h-[74px] w-auto max-w-[195px] object-contain"
+            alt={`${displayOrgName} — ${displayTagline}`}
+            className="h-[74px] w-auto max-w-[215px] object-contain"
           />
           {showTextBlock ? (
             <div className="min-w-0 font-sans">
               <div className="text-[14px] font-bold tracking-wide text-[#123B70] leading-tight">
-                {orgName}
+                {displayOrgName}
               </div>
               <div className="mt-0.5 text-[10.5px] font-medium text-[#C92535] leading-snug">
-                {tagline}
+                {displayTagline}
               </div>
             </div>
           ) : (
             <div className="sr-only">
-              <span>{orgName}</span>
-              <span>{tagline}</span>
+              <span>{displayOrgName}</span>
+              <span>{displayTagline}</span>
             </div>
           )}
         </div>

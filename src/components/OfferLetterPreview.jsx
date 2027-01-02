@@ -6,12 +6,17 @@ import {
   formatIndianNumber,
 } from '../utils/calculateSalary';
 import { formatFormalDate } from '../utils/generateLetterNumber';
+import { getCompanyConfig } from '../utils/companies';
 
 /**
  * Pure A4 document sheet component matching the KGISL reference layout 1:1
- * with VINSUP Skill Academy branding and customizable content.
+ * with VINSUP branding (Skill Academy / Infotech Pvt Ltd) and customizable content.
  */
 export function OfferLetterDocument({ data, settings, innerRef }) {
+  const company = getCompanyConfig(data?.company || data?.organizationName);
+  const entityNoun = company.entityNoun;
+  const companyName = data?.organizationName?.trim() || company.name;
+
   const salary = calculateSalary(data);
   const formattedLetterDate = formatFormalDate(data?.letterDate);
   const formattedJoiningDate = formatFormalDate(data?.joiningDate);
@@ -25,6 +30,13 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
     : isAppointment
       ? 'Appointment Order'
       : 'Offer Letter';
+
+  const rawReporting = data?.reportingPerson?.trim() || '';
+  const effectiveReporting = !rawReporting
+    ? `the CEO of the ${entityNoun}`
+    : /^the CEO of the (Institution|Company)$/i.test(rawReporting)
+      ? `the CEO of the ${entityNoun}`
+      : rawReporting;
 
   const fullTitleName = [data?.candidateTitle, data?.candidateName]
     .filter(Boolean)
@@ -51,7 +63,11 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
       aria-label="Offer Letter A4 Document"
     >
       {/* Letterhead */}
-      <LetterHeader settings={settings} />
+      <LetterHeader
+        settings={settings}
+        companyId={company.id}
+        organizationName={companyName}
+      />
 
       {/* Date aligned right (optional Ref No on left only when toggled) */}
       <div className="mt-5 flex items-baseline justify-between gap-4 text-[11pt]">
@@ -117,12 +133,7 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
                 <span className="font-bold">{data.employeeId.trim()}</span>)
               </>
             ) : null}{' '}
-            in{' '}
-            <span className="font-bold">
-              {data?.organizationName?.trim() ||
-                settings?.organizationName ||
-                'VINSUP Skill Academy'}
-            </span>
+            in <span className="font-bold">{companyName}</span>
             {data?.workLocation?.trim()
               ? `, ${data.workLocation.trim()}`
               : ', Coimbatore'}
@@ -133,7 +144,7 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
             .
           </p>
           <p>
-            Your service with the Institution from{' '}
+            Your service with the {entityNoun} from{' '}
             <span className="font-bold">
               {formattedJoiningDate || '[Joining Date]'}
             </span>{' '}
@@ -158,12 +169,7 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
             <span className="font-bold">
               {data?.department?.trim() || '[Department]'}
             </span>{' '}
-            in{' '}
-            <span className="font-bold">
-              {data?.organizationName?.trim() ||
-                settings?.organizationName ||
-                'VINSUP Skill Academy'}
-            </span>
+            in <span className="font-bold">{companyName}</span>
             {data?.workLocation?.trim()
               ? `, ${data.workLocation.trim()}`
               : ', Coimbatore'}
@@ -280,7 +286,7 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
       {isRelieving ? (
         <div className="mt-5 text-[11pt] leading-[1.55] text-justify">
           <p>
-            We appreciate your contributions to the Institution and wish you
+            We appreciate your contributions to the {entityNoun} and wish you
             every success in your future endeavors.
           </p>
         </div>
@@ -288,11 +294,11 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
         <div className="mt-5 space-y-3.5 text-[11pt] leading-[1.55] text-justify">
           <p>
             You will work under the general guidance, supervision and direction of{' '}
-            {data?.reportingPerson?.trim() || 'the CEO of the Institution'}.
+            {effectiveReporting}.
           </p>
           <p>
-            We welcome you to the Institution and hope that your association with
-            us will be mutually beneficial.
+            We welcome you to the {entityNoun} and hope that your association
+            with us will be mutually beneficial.
           </p>
         </div>
       )}
@@ -301,9 +307,7 @@ export function OfferLetterDocument({ data, settings, innerRef }) {
       <SignatureSection
         signatoryName={data?.signatoryName}
         signatoryDesignation={data?.signatoryDesignation}
-        organizationName={
-          data?.organizationName || settings?.organizationName
-        }
+        organizationName={companyName}
         signatureImage={data?.signatureImage}
         includeAcceptance={Boolean(data?.includeAcceptance)}
       />

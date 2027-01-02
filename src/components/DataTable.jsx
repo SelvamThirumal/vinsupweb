@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { formatINR } from '../utils/calculateSalary';
 import { formatShortDate } from '../utils/generateLetterNumber';
+import { getCompanyConfig } from '../utils/companies';
 
 export default function DataTable({
   letters,
@@ -100,6 +101,13 @@ export default function DataTable({
                 <div>{letter.letterNumber}</div>
                 <div className="text-[11px] font-normal text-slate-500">
                   {letter.letterType}
+                </div>
+                <div className="text-[10.5px] font-medium text-[#C92535]">
+                  {
+                    getCompanyConfig(
+                      letter.company || letter.organizationName
+                    ).name
+                  }
                 </div>
               </th>
               <td

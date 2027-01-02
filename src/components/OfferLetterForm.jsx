@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { calculateSalary, formatINR } from '../utils/calculateSalary';
+import { COMPANY_LIST } from '../utils/companies';
 import defaultCeoSignature from '../assets/ceo-signature.png';
 
 const inputClass =
@@ -113,6 +114,23 @@ export default function OfferLetterForm({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="company" className={labelClass}>
+              Company / Organization <span className="text-[#C92535]">*</span>
+            </label>
+            <select
+              id="company"
+              className={inputClass}
+              {...register('company')}
+            >
+              {COMPANY_LIST.map((comp) => (
+                <option key={comp.id} value={comp.id}>
+                  {comp.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label htmlFor="letterNumber" className={labelClass}>
               Letter Number <span className="text-[#C92535]">*</span>

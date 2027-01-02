@@ -9,6 +9,7 @@ const optionalNumberField = z.preprocess(
 
 export const offerLetterSchema = z.object({
   // A. Letter Information
+  company: z.enum(['skill-academy', 'infotech']).default('skill-academy'),
   letterNumber: z.string().trim().min(1, 'Letter number is required'),
   letterDate: z.string().trim().min(1, 'Letter date is required'),
   letterType: z.enum([

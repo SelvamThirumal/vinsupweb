@@ -3,7 +3,15 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, FileEdit, ArrowLeft } from 'lucide-react';
-import { DEFAULT_RELIEVING_TERMS, DEFAULT_TERMS, useLetters } from '../context/LetterContext';
+import {
+  DEFAULT_TERMS,
+  useLetters,
+} from '../context/LetterContext';
+import {
+  getCompanyConfig,
+  getDefaultTermsForCompany,
+  getDefaultRelievingTermsForCompany,
+} from '../utils/companies';
 import { offerLetterSchema } from '../utils/validation';
 import {
   generateLetterNumber,
@@ -19,6 +27,8 @@ export default function CreateOfferLetter() {
   const {
     letters,
     settings,
+    activeCompanyId,
+    setActiveCompanyId,
     createEmptyLetter,
     getLetterById,
     saveLetter,
@@ -51,8 +61,12 @@ export default function CreateOfferLetter() {
 
   useEffect(() => {
     if (isEditing && existingLetter) {
-      reset(existingLetter);
+      const resolvedCompany = getCompanyConfig(
+        existingLetter.company || existingLetter.organizationName
+      ).id;
+      reset({ ...existingLetter, company: resolvedCompany });
       setSavedId(existingLetter.id);
+      setActiveCompanyId(resolvedCompany);
     } else if (!isEditing) {
       reset(createEmptyLetter());
       setSavedId(null);
@@ -61,7 +75,85 @@ export default function CreateOfferLetter() {
 
   const liveValues = watch();
   const prevLetterTypeRef = useRef(liveValues.letterType);
+  const prevCompanyRef = useRef(liveValues.company || 'skill-academy');
 
+  const getDefaultsFor = (companyId, letterType) => {
+    if (letterType === 'Relieving Letter') {
+      return getDefaultRelievingTermsForCompany(companyId);
+    }
+    if (companyId === 'skill-academy') {
+      return settings.defaultTerms && settings.defaultTerms.length > 0
+        ? settings.defaultTerms
+        : DEFAULT_TERMS;
+    }
+    return getDefaultTermsForCompany(
+      companyId,
+      settings.defaultProbationPeriod || 'six months',
+      settings.defaultNoticePeriod || 'one month'
+    );
+  };
+
+  // Sync when Header company dropdown changes on /create
+  useEffect(() => {
+    if (isEditing) return;
+    const formCompany = getValues('company');
+    if (activeCompanyId && formCompany !== activeCompanyId) {
+      setValue('company', activeCompanyId, { shouldDirty: false });
+    }
+  }, [activeCompanyId, isEditing, getValues, setValue]);
+
+  // Update company name, logo, reportingPerson, and default terms when company changes
+  useEffect(() => {
+    const currentCompany = liveValues.company || 'skill-academy';
+    const prevCompany = prevCompanyRef.current;
+    if (currentCompany === prevCompany) return;
+    prevCompanyRef.current = currentCompany;
+
+    const companyCfg = getCompanyConfig(currentCompany);
+    setActiveCompanyId(currentCompany);
+    setValue('organizationName', companyCfg.name, { shouldDirty: true });
+
+    const currentReporting = getValues('reportingPerson') || '';
+    if (
+      !currentReporting.trim() ||
+      /^the CEO of the (Institution|Company)$/i.test(currentReporting.trim())
+    ) {
+      setValue('reportingPerson', `the CEO of the ${companyCfg.entityNoun}`, {
+        shouldDirty: true,
+      });
+    }
+
+    const currentTerms = getValues('terms') || [];
+    const currentType = getValues('letterType');
+    const prevDefaults = getDefaultsFor(prevCompany, currentType);
+    const prevBaseDefaults =
+      currentType === 'Relieving Letter'
+        ? getDefaultRelievingTermsForCompany(prevCompany)
+        : getDefaultTermsForCompany(
+            prevCompany,
+            settings.defaultProbationPeriod || 'six months',
+            settings.defaultNoticePeriod || 'one month'
+          );
+
+    if (
+      JSON.stringify(currentTerms) === JSON.stringify(prevDefaults) ||
+      JSON.stringify(currentTerms) === JSON.stringify(prevBaseDefaults)
+    ) {
+      setValue('terms', [...getDefaultsFor(currentCompany, currentType)], {
+        shouldValidate: true,
+      });
+    }
+  }, [
+    liveValues.company,
+    getValues,
+    setValue,
+    setActiveCompanyId,
+    settings.defaultTerms,
+    settings.defaultProbationPeriod,
+    settings.defaultNoticePeriod,
+  ]);
+
+  // Update default terms when switching between Offer/Appointment and Relieving
   useEffect(() => {
     const currentType = liveValues.letterType;
     const prevType = prevLetterTypeRef.current;
@@ -70,23 +162,32 @@ export default function CreateOfferLetter() {
 
     if (isEditing) return;
 
+    const companyId = getValues('company') || 'skill-academy';
     const currentTerms = getValues('terms') || [];
-    const orgDefaults = settings.defaultTerms || DEFAULT_TERMS;
-    const matchesOfferDefaults =
-      JSON.stringify(currentTerms) === JSON.stringify(orgDefaults) ||
-      JSON.stringify(currentTerms) === JSON.stringify(DEFAULT_TERMS);
-    const matchesRelievingDefaults =
-      JSON.stringify(currentTerms) === JSON.stringify(DEFAULT_RELIEVING_TERMS);
+    const prevOfferDefaults = getDefaultsFor(companyId, 'Offer Letter');
+    const prevRelievingDefaults = getDefaultsFor(companyId, 'Relieving Letter');
 
-    if (currentType === 'Relieving Letter' && matchesOfferDefaults) {
-      setValue('terms', [...DEFAULT_RELIEVING_TERMS], { shouldValidate: true });
+    if (
+      currentType === 'Relieving Letter' &&
+      (JSON.stringify(currentTerms) === JSON.stringify(prevOfferDefaults) ||
+        JSON.stringify(currentTerms) === JSON.stringify(DEFAULT_TERMS))
+    ) {
+      setValue('terms', [...prevRelievingDefaults], { shouldValidate: true });
     } else if (
       currentType !== 'Relieving Letter' &&
-      matchesRelievingDefaults
+      JSON.stringify(currentTerms) === JSON.stringify(prevRelievingDefaults)
     ) {
-      setValue('terms', [...orgDefaults], { shouldValidate: true });
+      setValue('terms', [...prevOfferDefaults], { shouldValidate: true });
     }
-  }, [liveValues.letterType, isEditing, getValues, setValue, settings.defaultTerms]);
+  }, [
+    liveValues.letterType,
+    isEditing,
+    getValues,
+    setValue,
+    settings.defaultTerms,
+    settings.defaultProbationPeriod,
+    settings.defaultNoticePeriod,
+  ]);
 
   const handleRegenerateNumber = () => {
     const currentDate = getValues('letterDate');
@@ -102,18 +203,18 @@ export default function CreateOfferLetter() {
   };
 
   const handleResetTerms = () => {
-    const isRelieving = getValues('letterType') === 'Relieving Letter';
-    const nextTerms = isRelieving
-      ? [...DEFAULT_RELIEVING_TERMS]
-      : [...(settings.defaultTerms || DEFAULT_TERMS)];
-    setValue('terms', nextTerms, {
+    const companyId = getValues('company') || 'skill-academy';
+    const letterType = getValues('letterType');
+    const isRelieving = letterType === 'Relieving Letter';
+    const nextTerms = getDefaultsFor(companyId, letterType);
+    setValue('terms', [...nextTerms], {
       shouldValidate: true,
       shouldDirty: true,
     });
     notify(
       isRelieving
         ? 'Loaded default relieving & clearance notes'
-        : 'Loaded default terms & conditions from settings'
+        : `Loaded default terms for ${getCompanyConfig(companyId).name}`
     );
   };
 

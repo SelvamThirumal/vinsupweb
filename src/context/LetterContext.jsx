@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useMemo, useState, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  useCallback,
+  useEffect,
+} from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import {
   generateLetterNumber,
@@ -6,11 +13,18 @@ import {
   getTodayISO,
 } from '../utils/generateLetterNumber';
 import { calculateSalary } from '../utils/calculateSalary';
+import {
+  COMPANIES,
+  getCompanyConfig,
+  getDefaultTermsForCompany,
+  getDefaultRelievingTermsForCompany,
+} from '../utils/companies';
 import defaultCeoSignature from '../assets/ceo-signature.png';
 
 const STORAGE_KEYS = {
   LETTERS: 'vinsup_offer_letters',
   SETTINGS: 'vinsup_org_settings',
+  ACTIVE_COMPANY: 'vinsup_active_company',
 };
 
 export const DEFAULT_TERMS = [
@@ -54,7 +68,20 @@ export function LetterProvider({ children }) {
     STORAGE_KEYS.SETTINGS,
     DEFAULT_SETTINGS
   );
+  const [activeCompanyId, setActiveCompanyId] = useLocalStorage(
+    STORAGE_KEYS.ACTIVE_COMPANY,
+    'skill-academy'
+  );
   const [toasts, setToasts] = useState([]);
+
+  const activeCompany = useMemo(
+    () => getCompanyConfig(activeCompanyId),
+    [activeCompanyId]
+  );
+
+  useEffect(() => {
+    document.title = `${activeCompany.name} – Offer & Relieving Letter Generator`;
+  }, [activeCompany.name]);
 
   const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -86,23 +113,38 @@ export function LetterProvider({ children }) {
   const createEmptyLetter = useCallback(
     (overrides = {}) => {
       const today = getTodayISO();
-      const defaultTermsList =
-        Array.isArray(mergedSettings.defaultTerms) &&
-        mergedSettings.defaultTerms.length > 0
-          ? mergedSettings.defaultTerms.map((term) => {
-              if (
-                mergedSettings.defaultProbationPeriod &&
-                /^You will be in the probation period for .+ from the date of joining\.$/i.test(
-                  term.trim()
-                )
-              ) {
-                return `You will be in the probation period for ${mergedSettings.defaultProbationPeriod.trim()} from the date of joining.`;
-              }
-              return term;
-            })
-          : [...DEFAULT_TERMS];
+      const targetCompany = getCompanyConfig(
+        overrides.company || activeCompanyId
+      );
+      const isInfotech = targetCompany.id === 'infotech';
+
+      let defaultTermsList;
+      if (isInfotech) {
+        defaultTermsList = getDefaultTermsForCompany(
+          'infotech',
+          mergedSettings.defaultProbationPeriod || 'six months',
+          mergedSettings.defaultNoticePeriod || 'one month'
+        );
+      } else {
+        defaultTermsList =
+          Array.isArray(mergedSettings.defaultTerms) &&
+          mergedSettings.defaultTerms.length > 0
+            ? mergedSettings.defaultTerms.map((term) => {
+                if (
+                  mergedSettings.defaultProbationPeriod &&
+                  /^You will be in the probation period for .+ from the date of joining\.$/i.test(
+                    term.trim()
+                  )
+                ) {
+                  return `You will be in the probation period for ${mergedSettings.defaultProbationPeriod.trim()} from the date of joining.`;
+                }
+                return term;
+              })
+            : [...DEFAULT_TERMS];
+      }
 
       return {
+        company: targetCompany.id,
         letterNumber: generateLetterNumber(letters, today),
         letterDate: today,
         letterType: 'Offer Letter',
@@ -127,7 +169,7 @@ export function LetterProvider({ children }) {
         joiningDate: today,
         resignationDate: '',
         relievingDate: today,
-        reportingPerson: 'the CEO of the Institution',
+        reportingPerson: `the CEO of the ${targetCompany.entityNoun}`,
         workingDays: 'Monday to Saturday',
         workingHours: '9:30 AM to 6:00 PM',
 
@@ -142,14 +184,14 @@ export function LetterProvider({ children }) {
         signatoryName: mergedSettings.defaultSignatoryName ?? '',
         signatoryDesignation:
           mergedSettings.defaultSignatoryDesignation || 'C E O',
-        organizationName: 'VINSUP Skill Academy',
+        organizationName: targetCompany.name,
         signatureImage:
           mergedSettings.defaultSignatureImage || defaultCeoSignature,
         includeAcceptance: false,
         ...overrides,
       };
     },
-    [letters, mergedSettings]
+    [letters, mergedSettings, activeCompanyId]
   );
 
   const saveLetter = useCallback(
@@ -294,6 +336,9 @@ export function LetterProvider({ children }) {
     () => ({
       letters,
       settings: mergedSettings,
+      activeCompanyId,
+      activeCompany,
+      setActiveCompanyId,
       stats,
       toasts,
       notify,
@@ -305,10 +350,16 @@ export function LetterProvider({ children }) {
       getLetterById,
       updateSettings,
       resetSettings,
+      getDefaultTermsForCompany,
+      getDefaultRelievingTermsForCompany,
+      COMPANIES,
     }),
     [
       letters,
       mergedSettings,
+      activeCompanyId,
+      activeCompany,
+      setActiveCompanyId,
       stats,
       toasts,
       notify,

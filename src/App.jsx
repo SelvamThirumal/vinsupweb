@@ -6,7 +6,7 @@ import {
   useLocation,
   Navigate,
 } from 'react-router-dom';
-import { LetterProvider } from './context/LetterContext';
+import { LetterProvider, useLetters } from './context/LetterContext';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import ToastContainer from './components/ToastContainer';
@@ -16,25 +16,25 @@ import OfferLetterPreviewPage from './pages/OfferLetterPreviewPage';
 import GeneratedLetters from './pages/GeneratedLetters';
 import Settings from './pages/Settings';
 
-const PAGE_META = [
+const getPageMeta = (companyName) => [
   {
     match: (path) => path === '/',
     title: 'Admin Dashboard',
-    subtitle: 'Manage VINSUP Skill Academy offer & appointment letters',
+    subtitle: `Manage ${companyName} offer, appointment & relieving letters`,
   },
   {
     match: (path) => path === '/create',
-    title: 'Create Offer Letter',
-    subtitle: 'Fill candidate & employment details with live A4 preview',
+    title: 'Create Letter',
+    subtitle: `Fill details for ${companyName} with live A4 preview`,
   },
   {
     match: (path) => path.startsWith('/edit/'),
-    title: 'Edit Offer Letter',
-    subtitle: 'Update candidate details and regenerate A4 document',
+    title: 'Edit Letter',
+    subtitle: `Update details for ${companyName} and regenerate A4 document`,
   },
   {
     match: (path) => path.startsWith('/preview'),
-    title: 'Offer Letter Preview',
+    title: 'Letter Preview',
     subtitle: 'A4 print-ready view, PDF export, and browser print',
   },
   {
@@ -45,16 +45,18 @@ const PAGE_META = [
   {
     match: (path) => path === '/settings',
     title: 'Organization Settings',
-    subtitle: 'Configure VINSUP letterhead, contact details, and defaults',
+    subtitle: 'Configure letterhead, contact details, and defaults',
   },
 ];
 
 function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { activeCompany } = useLetters();
 
+  const pageMeta = getPageMeta(activeCompany.name);
   const meta =
-    PAGE_META.find((item) => item.match(location.pathname)) || PAGE_META[0];
+    pageMeta.find((item) => item.match(location.pathname)) || pageMeta[0];
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-[#252525]">

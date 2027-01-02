@@ -20,7 +20,7 @@ const navItems = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
-  const { settings } = useLetters();
+  const { activeCompany } = useLetters();
 
   return (
     <>
@@ -47,7 +47,7 @@ export default function Sidebar({ isOpen, onClose }) {
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-wide text-white">
-                {settings.organizationName || 'VINSUP SKILL ACADEMY'}
+                {activeCompany.upperName}
               </p>
               <p className="truncate text-[11px] text-blue-100/80">
                 HR Letter Suite
